@@ -19,7 +19,7 @@ if [[ ! -f "$reference_genome" ]]; then
 fi
 
 # Create the output directory
-output_dir="readmapping"
+output_dir="decontaminated_reads"
 mkdir -p "$output_dir"
 
 # Navigate to the input directory
@@ -54,9 +54,10 @@ for f in *_R1_001.fastq.gz; do
     sample_name="${f%_R1_001.fastq.gz}"
     sam_file="${sample_name}.sam"
     bam_file="${sample_name}.bam"
-    bam_12F="${sample_name}_12F.bam"
-    sorted_bam="${sample_name}_12F_sorted.bam"
-    depth_file="${sample_name}_12F_sorted.bam.txt"
+    mapped_bam="${sample_name}_mapped.bam"
+    sorted_bam="${sample_name}_mapped_sorted.bam"
+    fastq_R1_out="${sample_name}_R1_clean.fastq.gz"
+    fastq_R2_out="${sample_name}_R2_clean.fastq.gz"
 
     # Perform read mapping and processing
     echo "Running BWA-MEM for sample $sample_name..."
@@ -65,14 +66,14 @@ for f in *_R1_001.fastq.gz; do
     echo "Converting SAM to BAM..."
     samtools view -b "$sam_file" > "$bam_file"
 
-    echo "Filtering BAM (flag 12)..."
-    samtools view -bF 12 "$bam_file" > "$bam_12F"
+    echo "Filtering BAM to retain only mapped reads..."
+    samtools view -bF 4 "$bam_file" > "$mapped_bam"
 
     echo "Sorting BAM..."
-    samtools sort "$bam_12F" > "$sorted_bam"
+    samtools sort "$mapped_bam" > "$sorted_bam"
 
-    echo "Generating sequencing depth file..."
-    samtools depth "$sorted_bam" > "$depth_file"
+    echo "Extracting mapped reads to FASTQ..."
+    samtools fastq -1 "$fastq_R1_out" -2 "$fastq_R2_out" "$sorted_bam"
 
     # Organize output
     echo "Organizing output files..."
@@ -87,4 +88,4 @@ done
 # Navigate back to the original directory
 cd - >/dev/null || exit 1
 
-echo "All samples processed. Results are saved in the '$output_dir' directory."
+echo "All samples processed. Decontaminated reads are saved in the '$output_dir' directory."
