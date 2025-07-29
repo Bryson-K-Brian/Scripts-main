@@ -1,0 +1,3 @@
+annotation_dir: annotations
+threads: 8
+busco_lineage: enterobacterales_odb10

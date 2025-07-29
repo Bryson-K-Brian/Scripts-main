@@ -29,9 +29,10 @@ fi
 run_abricate() {
     local file="$1"
     local db="$2"
+    local outdir="$3"
     local base_name
     base_name=$(basename "${file%.fasta}")
-    local output_file="$output_dir/${base_name}_${db}.csv"
+    local output_file="$outdir/${base_name}_${db}.csv"
 
     echo "Processing $file with database $db..."
     abricate --csv --db "$db" "$file" > "$output_file"
@@ -46,10 +47,10 @@ for db in "${databases[@]}"; do
 
     # Use GNU Parallel if available, fallback to sequential processing
     if command -v parallel &>/dev/null; then
-        find "$input_folder" -name "*.fasta" | parallel run_abricate {} "$db"
+        find "$input_folder" -name "*.fasta" | parallel run_abricate {} "$db" "$output_dir"
     else
         for f in "$input_folder"/*.fasta; do
-            run_abricate "$f" "$db"
+            run_abricate "$f" "$db" "$output_dir"
         done
     fi
 
