@@ -43,10 +43,9 @@ def plot_bar_chart(row, output_dir, index):
     plt.tight_layout(rect=[0, 0, 1, 1])
 
     safe_loc = f"{row['County']}_{row['Subcounty']}_{row['Village']}".replace(" ", "_")
-    filename = f"Chart_{index}_{safe_loc}"
-    plt.savefig(os.path.join(output_dir, f"{filename}.tiff"), dpi=300)
+    filename = f"Chart_{index+1}_{safe_loc}"
     plt.savefig(os.path.join(output_dir, f"{filename}.svg"))
-    plt.savefig(os.path.join(output_dir, f"{filename}.png"), dpi=300)
+    plt.savefig(os.path.join(output_dir, f"{filename}.png"), dpi=100)
     plt.close()
 
 def main(input_csv):
