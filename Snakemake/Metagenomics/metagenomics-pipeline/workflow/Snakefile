@@ -1,0 +1,25 @@
+# 16S amplicon (Nanopore) metagenomics pipeline
+#   barcode dirs -> per-sample reads -> trim -> length/quality filter
+#   -> ASVs -> taxonomy -> alpha/beta diversity
+#
+# Run from the project root:  pixi run run   (or: pixi run dryrun)
+
+configfile: "config/config.yaml"
+
+include: "rules/common.smk"
+include: "rules/preprocess.smk"
+include: "rules/asv_taxonomy.smk"
+include: "rules/taxonomy.smk"
+include: "rules/diversity.smk"
+
+
+rule all:
+    input:
+        "results/stats/read_tracking.tsv",
+        "results/05_asv/asv_table.tsv",
+        "results/06_taxonomy/asv_taxonomy.tsv",
+        "results/07_diversity/alpha_diversity.tsv",
+        "results/07_diversity/permanova.tsv",
+        "results/07_diversity/alpha_diversity.png",
+        "results/07_diversity/beta_pcoa.png",
+        "results/07_diversity/taxa_barplot.png",

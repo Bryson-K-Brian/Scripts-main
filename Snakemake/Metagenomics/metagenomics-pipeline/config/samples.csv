@@ -1,0 +1,5 @@
+barcode,sample_id,group
+barcode01,SampleA,control
+barcode02,SampleB,control
+barcode03,SampleC,treated
+barcode04,SampleD,treated

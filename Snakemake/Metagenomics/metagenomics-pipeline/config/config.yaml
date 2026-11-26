@@ -1,0 +1,46 @@
+# ---- Input -------------------------------------------------------------
+reads_dir: "data/fastq_pass"          # contains barcode01/, barcode02/, ...
+sample_sheet: "config/samples.csv"    # columns: barcode, sample_id [, group ...]
+
+# ---- Adapter / barcode trimming ---------------------------------------
+# Set to false if basecalling/demux (e.g. dorado) already trimmed adapters and barcodes.
+trim_adapters: true
+# Leave ab-initio OFF for amplicon data: all reads share the conserved primer/16S ends, and
+# porechop_abi's ab-initio mode can mistake them for adapters (it then trims or discards good reads).
+adapter_ab_initio: false
+porechop_extra: "--discard_middle"
+
+# ---- 16S length window and quality filter -----------------------------
+# Full-length 16S (27F-1492R) is ~1500 bp. Change for other amplicons.
+min_length: 1300
+max_length: 1700
+min_quality: 10                       # mean read Q (chopper --quality)
+
+# ---- ASV inference (vsearch clustering + consensus) --------------------
+cluster_id: 0.97                      # identity used to cluster reads
+merge_id: 0.99                        # identity to merge near-identical consensus sequences
+                                      # (noisy reads fragment one true sequence into several clusters)
+min_cluster_size: 5                   # drop merged clusters with fewer reads than this
+map_id: 0.95                          # identity to assign reads back to ASVs
+
+# ---- Taxonomy ----------------------------------------------------------
+# taxonomy_db: path to ONE of these reference database forms ("" = skip taxonomy, ASVs Unclassified)
+#   SINTAX FASTA   >id;tax=d:Bacteria,p:...                 RDP / LTP from drive5; classified with vsearch --sintax
+#   SILVA FASTA    >AB000001.1.1500 Bacteria;Proteobacteria;...;Genus species   (native SILVA SSU files)
+#   QIIME-style    FASTA (or .qza) + taxonomy TSV (or .qza) via taxonomy_map     (Greengenes, SILVA-for-QIIME, ...)
+#   Kraken2 DB     a directory containing hash.k2d (+ taxonomy/nodes.dmp, names.dmp)
+# SILVA and QIIME-style databases are converted to SINTAX once and cached in resources/converted/.
+taxonomy_db: ""
+taxonomy_format: auto                 # auto | sintax | silva | qiime | kraken2 | none
+taxonomy_map: ""                      # QIIME-style only: taxonomy TSV or .qza matching the sequences
+taxonomy_domains: "Bacteria,Archaea"  # conversion keeps only these domains (SILVA SSU includes 18S); "" = all
+sintax_cutoff: 0.8                    # SINTAX bootstrap confidence cutoff
+kraken_confidence: 0.0                # kraken2 --confidence
+kraken_memory_mapping: false          # kraken2 --memory-mapping (slower, far less RAM)
+kraken_taxonomy_dir: ""               # default <taxonomy_db>/taxonomy
+sintax_db: ""                         # legacy alias of taxonomy_db
+
+# ---- Diversity ---------------------------------------------------------
+group_column: ""                      # column in sample sheet for plots + PERMANOVA ("" = none)
+min_sample_depth: 1000                # samples with fewer ASV-assigned reads are excluded
+rarefaction_depth: 0                  # 0 = use the smallest retained sample depth
