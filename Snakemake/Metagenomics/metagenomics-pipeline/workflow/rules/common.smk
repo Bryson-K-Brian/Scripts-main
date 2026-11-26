@@ -1,5 +1,6 @@
 import sys
 import gzip
+import json
 import hashlib
 import re
 from pathlib import Path
@@ -12,6 +13,13 @@ PIXI_MANIFEST = PROJECT_ROOT / "pixi.toml"
 SCRIPTS = Path(workflow.basedir) / "scripts"
 
 FASTQ_PATTERNS = ("*.fastq", "*.fastq.gz", "*.fq", "*.fq.gz")
+
+
+def cfg_str(key, default=""):
+    """String config value. An empty value given on the command line (`key=`) arrives as None, which
+    would otherwise be passed on as the text 'None'."""
+    v = config.get(key, default)
+    return default if v is None else str(v).strip()
 
 
 def as_bool(value, name="option"):
@@ -144,9 +152,9 @@ def sniff_taxonomy_format(db, tmap):
 
 def resolve_taxonomy():
     """Decide how ASVs will be classified from config: taxonomy_db / taxonomy_format / taxonomy_map."""
-    db = str(config.get("taxonomy_db") or "").strip() or str(config.get("sintax_db") or "").strip()
-    fmt = str(config.get("taxonomy_format") or "auto").strip().lower()
-    tmap = str(config.get("taxonomy_map") or "").strip()
+    db = cfg_str("taxonomy_db") or cfg_str("sintax_db")
+    fmt = (cfg_str("taxonomy_format") or "auto").lower()
+    tmap = cfg_str("taxonomy_map")
     if not db or fmt == "none":
         return {"method": "none"}
     if not Path(db).exists():
@@ -160,7 +168,7 @@ def resolve_taxonomy():
     print(f"[taxonomy] database {db} -> format '{fmt}'", file=sys.stderr)
 
     if fmt == "kraken2":
-        taxdir = str(config.get("kraken_taxonomy_dir") or "").strip() or str(Path(db) / "taxonomy")
+        taxdir = cfg_str("kraken_taxonomy_dir") or str(Path(db) / "taxonomy")
         if not (Path(taxdir) / "nodes.dmp").exists():
             raise WorkflowError(
                 f"Kraken2 lineages are rebuilt from nodes.dmp/names.dmp, not found in {taxdir}. Set "
@@ -170,7 +178,7 @@ def resolve_taxonomy():
         return {"method": "sintax", "convert": False, "fasta": db}
     if fmt == "qiime" and not tmap:
         raise WorkflowError("taxonomy_format 'qiime' needs taxonomy_map (taxonomy TSV or .qza)")
-    domains = str(config.get("taxonomy_domains") if config.get("taxonomy_domains") is not None else "Bacteria,Archaea")
+    domains = cfg_str("taxonomy_domains") if "taxonomy_domains" in config else "Bacteria,Archaea"
     key = hashlib.md5(f"{Path(db).resolve()}|{tmap}|{domains}".encode()).hexdigest()[:8]
     stem = re.sub(r"\.(gz|fasta|fa|fna|qza)$", "", re.sub(r"\.gz$", "", Path(db).name))
     return {"method": "sintax", "convert": True, "format": fmt, "db": db, "map": tmap, "domains": domains,

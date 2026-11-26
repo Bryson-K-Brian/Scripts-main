@@ -30,14 +30,24 @@ pixi run run --cores 16     # extra snakemake arguments are passed through
 ```
 
 ## Outputs (results/)
+Open **`report.html`** first: one self-contained file (figures embedded, works offline and in email) with run summary
+cards, read QC, ASVs and taxonomy, diversity, and the parameters used.
+
 | Path | Content |
 |---|---|
-| `01_concat/` | reads concatenated per barcode, named by sample ID |
-| `04_qfilter/` | final trimmed, length- and quality-filtered reads |
+| `report.html` | the full report; figures and tables below, in one place |
+| `08_figures/` | read length and quality distributions (before/after filtering), read-fate bars, rarefaction curves, genus heatmap with sample dendrogram, sample distance heatmap; each as PNG and SVG |
+| `07_diversity/` | alpha metrics, distance matrices, PCoA coordinates, PERMANOVA, alpha/PCoA/taxa figures |
+| `06_taxonomy/asv_taxonomy.tsv` | Domain..Species per ASV (+ SINTAX confidences, or Kraken2 taxid) |
 | `05_asv/asv_sequences.fasta`, `asv_table.tsv` | ASVs and ASV x sample counts |
-| `06_taxonomy/asv_taxonomy.tsv` | Domain..Species per ASV with SINTAX confidences |
-| `07_diversity/` | alpha metrics, distance matrices, PCoA, PERMANOVA, plots |
+| `04_qfilter/` | final trimmed, length- and quality-filtered reads |
+| `01_concat/` | reads concatenated per barcode, named by sample ID |
 | `stats/read_tracking.tsv` | reads surviving each step, per sample |
+| `run_config.json` | the effective configuration, including command-line overrides |
+
+Figures are colored by `group_column` when set (and drive the PERMANOVA); otherwise by sample. SVGs are suitable for
+publication figures. Per-sample length/quality histograms use 20 bp and 0.5 Q bins, so the QC plots stay cheap on very
+large runs.
 
 ## Reference databases
 Set `taxonomy_db` (and, where noted, `taxonomy_map`) in `config/config.yaml`. The format is detected automatically

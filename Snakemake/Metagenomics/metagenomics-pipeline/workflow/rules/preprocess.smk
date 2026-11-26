@@ -34,7 +34,7 @@ if as_bool(config["trim_adapters"], "trim_adapters"):
             abi="-abi" if as_bool(config.get("adapter_ab_initio", False), "adapter_ab_initio") else "",
             # private scratch dir: porechop_abi's default ./tmp is shared by all jobs
             tmpdir="tmp/porechop/{sample}",
-            extra=config["porechop_extra"],
+            extra=cfg_str("porechop_extra"),
             px_trim=pixi("trim"),
             px_reads=pixi("reads"),
         threads: 8

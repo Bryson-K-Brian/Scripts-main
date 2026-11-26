@@ -17,7 +17,7 @@ rule diversity:
         rarefied="results/07_diversity/rarefied_table.tsv",
     params:
         outdir="results/07_diversity",
-        group=config["group_column"],
+        group=cfg_str("group_column"),
         min_depth=config["min_sample_depth"],
         depth=config["rarefaction_depth"],
         px=pixi("analysis"),
