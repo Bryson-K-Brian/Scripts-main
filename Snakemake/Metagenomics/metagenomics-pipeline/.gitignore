@@ -1,8 +1,0 @@
-.pixi/
-.snakemake/
-results/
-logs/
-data/
-resources/*
-!resources/.gitkeep
-tmp/

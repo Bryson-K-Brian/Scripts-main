@@ -1,0 +1,5 @@
+run_accession	url	reads_kept	subsampled	md5_verified	fetched_utc
+SRR27282365	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR272/065/SRR27282365/SRR27282365_1.fastq.gz	1249	True	False	2026-11-24T06:35:35Z
+SRR27282376	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR272/076/SRR27282376/SRR27282376_1.fastq.gz	2007	True	False	2026-11-24T06:37:14Z
+SRR27282387	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR272/087/SRR27282387/SRR27282387_1.fastq.gz	1391	True	False	2026-11-24T06:38:15Z
+SRR27282388	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR272/088/SRR27282388/SRR27282388_1.fastq.gz	1322	True	False	2026-11-24T06:38:39Z
