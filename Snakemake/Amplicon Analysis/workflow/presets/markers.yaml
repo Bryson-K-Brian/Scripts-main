@@ -1,0 +1,103 @@
+# Marker presets. Everything here is a STARTING POINT: any key can be overridden in config/config.yaml or on
+# the command line (--config key=value). Primer sequences below were checked against the primary literature or
+# widely used protocols (see README "Markers"); degenerate bases follow IUPAC, and inosine (I) is written as N
+# because cutadapt does not accept I.
+#
+# insert_length : expected length of the amplified region BETWEEN the primers (bp), as [min, max] allowing for
+#                 Nanopore indels. If primers are not trimmed, the pipeline adds the primer lengths automatically.
+# first_rank_name : label for the top rank in taxonomy tables (Domain for rRNA markers, Kingdom for COI/ITS/12S).
+# genetic_code  : NCBI translation table for protein-coding markers (5 = invertebrate mitochondrial,
+#                 2 = vertebrate mitochondrial); 0 = not protein coding.
+# coding_filter : off | flag | drop  - what to do with ASVs that have no open reading frame.
+# cluster_id / merge_id / map_id : vsearch identities for read clustering, consensus merging and read mapping
+#                 (defaults 0.97 / 0.99 / 0.95). Percent identity is the wrong scale for SHORT amplicons: a
+#                 170 bp read with ~2% errors carries ~4 errors, so two reads of the same sequence can differ by more
+#                 than a 97% threshold allows and fragment into many clusters. Short markers therefore cluster loosely
+#                 (so noisy reads of one sequence group together), then merge the error-corrected consensus sequences.
+# taxonomy_domains : databases are filtered to these top-rank names when converted ("" keeps everything).
+
+aliases:            # short names -> default preset
+  "16s": 16s_full
+  "coi": coi_folmer
+  "its": its_full
+  "12s": 12s_mifish
+  "18s": 18s_v4
+
+presets:
+  16s_full:
+    description: "Full-length 16S rRNA (~1.5 kb); no primer trimming by default (supply primer_fwd/primer_rev if wanted)"
+    insert_length: [1300, 1700]
+    first_rank_name: Domain
+    taxonomy_domains: "Bacteria,Archaea"
+
+  coi_folmer:
+    description: "COI barcode region, Folmer et al. 1994 (LCO1490/HCO2198): 658 bp between primers (710 bp with them)"
+    primer_fwd: GGTCAACAAATCATAAAGATATTGG
+    primer_rev: TAAACTTCAGGGTGACCAAAAAATCA
+    insert_length: [600, 720]
+    first_rank_name: Kingdom
+    genetic_code: 5
+    coding_filter: flag
+    taxonomy_domains: ""
+
+  coi_leray:
+    description: "COI mini-barcode, Leray et al. 2013 (mlCOIintF/jgHCO2198), 313 bp fragment"
+    primer_fwd: GGWACWGGWTGAACWGTWTAYCCYCC
+    primer_rev: TANACYTCNGGRTGNCCRAARAAYCA
+    insert_length: [240, 360]
+    cluster_id: 0.93          # 313 bp: between the tested 400 bp (0.95) and 172 bp (0.90) cases
+    merge_id: 0.98
+    map_id: 0.92
+    first_rank_name: Kingdom
+    genetic_code: 5
+    coding_filter: flag
+    taxonomy_domains: ""
+
+  its_full:
+    description: "Fungal ITS1-5.8S-ITS2, ITS1F/ITS4; length varies widely between taxa (typically ~400-1000 bp)"
+    primer_fwd: CTTGGTCATTTAGAGGAAGTAA
+    primer_rev: TCCTCCGCTTATTGATATGC
+    insert_length: [300, 1100]
+    first_rank_name: Kingdom
+    taxonomy_domains: ""
+
+  its2:
+    description: "Fungal ITS2, ITS3/ITS4"
+    primer_fwd: GCATCGATGAAGAACGCAGC
+    primer_rev: TCCTCCGCTTATTGATATGC
+    insert_length: [150, 600]
+    cluster_id: 0.95          # ITS2 is typically 300-400 bp: set by analogy with the tested 400 bp 18S V4 case
+    merge_id: 0.98
+    map_id: 0.93
+    first_rank_name: Kingdom
+    taxonomy_domains: ""
+
+  12s_mifish:
+    description: "Vertebrate/fish 12S rRNA, MiFish-U (Miya et al. 2015): ~172 bp (163-185) between primers"
+    primer_fwd: GTCGGTAAAACTCGTGCCAGC
+    primer_rev: CATAGTGGGGTATCTAATCCCAGTTTG
+    insert_length: [130, 240]
+    cluster_id: 0.90
+    merge_id: 0.97
+    map_id: 0.90
+    first_rank_name: Kingdom
+    taxonomy_domains: ""
+
+  18s_v4:
+    description: "Eukaryotic 18S V4, TAReukF1/TAReukR (Stoeck et al. 2010); roughly 400 bp amplicon"
+    primer_fwd: CCAGCASCYGCGGTAATTCC
+    primer_rev: ACTTTCGTTCTTGATYRA
+    insert_length: [300, 550]
+    cluster_id: 0.95
+    merge_id: 0.98
+    map_id: 0.93
+    first_rank_name: Domain
+    taxonomy_domains: ""
+
+  18s_full:
+    description: "Near full-length 18S rDNA (~1.8 kb), 18A1/1800 (Wollscheid & Wagele 1999)"
+    primer_fwd: CTGGTTGATCCTGCCAGTAGTCATATGC
+    primer_rev: GATCCTTCCGCAGGTTCACCTACG
+    insert_length: [1500, 2000]
+    first_rank_name: Domain
+    taxonomy_domains: ""

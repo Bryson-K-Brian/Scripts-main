@@ -1,0 +1,10 @@
+.pixi/
+.snakemake/
+results/
+logs/
+data/
+resources/*
+!resources/.gitkeep
+tmp/
+tests/mock/
+tests/mock_markers/

@@ -1,0 +1,76 @@
+[workspace]
+name = "metagenomics-pipeline"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64"]
+
+# --- default env: only the workflow engine -------------------------------
+[dependencies]
+python = ">=3.11"
+snakemake = ">=8.20,<9"
+pandas = "*"
+
+# --- tool groups, each solved separately so they cannot conflict ---------
+[feature.reads.dependencies]
+seqkit = "*"
+pigz = "*"
+chopper = "*"
+
+[feature.trim.dependencies]
+porechop_abi = "*"
+
+[feature.asv.dependencies]
+vsearch = "*"
+seqkit = "*"
+
+[feature.primers.dependencies]
+cutadapt = "*"
+
+[feature.kraken.dependencies]
+kraken2 = "*"
+
+[feature.kraken.tasks]
+build-mock-kraken-db = "rm -rf tests/mock/kraken_db && mkdir -p tests/mock/kraken_db/taxonomy && cp tests/mock/dbs/kraken_src/taxonomy/nodes.dmp tests/mock/kraken_db/taxonomy/ && cp tests/mock/dbs/kraken_src/taxonomy/names.dmp tests/mock/kraken_db/taxonomy/ && kraken2-build --add-to-library tests/mock/dbs/kraken_src/library.fna --db tests/mock/kraken_db --no-masking && kraken2-build --build --db tests/mock/kraken_db --threads 1"
+
+[feature.analysis.dependencies]
+python = ">=3.11"
+pandas = "*"
+numpy = "*"
+scipy = "*"
+matplotlib = "*"
+scikit-bio = "*"
+
+[environments]
+default  = { solve-group = "default" }
+reads    = { features = ["reads"],    no-default-feature = true }
+trim     = { features = ["trim"],     no-default-feature = true }
+asv      = { features = ["asv"],      no-default-feature = true }
+analysis = { features = ["analysis"], no-default-feature = true }
+kraken   = { features = ["kraken"],   no-default-feature = true }
+primers  = { features = ["primers"],  no-default-feature = true }
+
+[tasks]
+dryrun = "snakemake -s workflow/Snakefile --profile profiles/local -n"
+run    = "snakemake -s workflow/Snakefile --profile profiles/local"
+dag    = "snakemake -s workflow/Snakefile --profile profiles/local --dag"
+fetch-sra = "python workflow/scripts/fetch_sra.py"
+
+# Synthetic data: checks the whole pipeline in a few minutes, no network needed.
+smoke-data = "cd tests && python make_mock.py"
+smoke = { cmd = "snakemake -s workflow/Snakefile --profile profiles/local --config reads_dir=tests/mock/reads sample_sheet=tests/mock/samples.csv taxonomy_db=tests/mock/sintax.fasta min_sample_depth=100 min_cluster_size=3 group_column=group", depends-on = ["smoke-data"] }
+
+# Reference-database formats: generate mock databases in every supported format, build a tiny Kraken2 DB,
+# then check that each format classifies the smoke-test ASVs correctly (run `pixi run smoke` first).
+smoke-dbs = "cd tests && python make_mock_dbs.py"
+test-db-formats = "bash tests/test_db_formats.sh"
+
+# Other markers (COI, COI mini-barcode, ITS, 12S, 18S): synthetic datasets, each with the marker's real primers
+# and a different reference-database format; checks ASV count, taxonomy, primer handling and the reading-frame
+# check. About 3 minutes per marker; pass marker names to run a subset:  pixi run test-markers coi its
+smoke-markers-data = "cd tests && python make_mock_markers.py"
+test-markers = { cmd = "bash tests/test_markers.sh", depends-on = ["smoke-markers-data"] }
+
+# Real public data: ZymoBIOMICS mock community, full-length 16S on a MinION (BioProject PRJNA675451,
+# raw fastq runs SRR13632459-SRR13632466). Fetches a subsample, then runs the pipeline on it.
+# Length/quality settings follow the data authors' filtering (Q>=7, 1200-1500 bp; R9.4.1 chemistry).
+fetch-test = "python workflow/scripts/fetch_sra.py --accession SRR13632459 SRR13632460 SRR13632461 SRR13632462 --max-reads 20000 --outdir data/sra_test --set min_length=1200 --set max_length=1500 --set min_quality=7"
+test-sra = { cmd = "snakemake -s workflow/Snakefile --profile profiles/local --configfile data/sra_test/config.yaml", depends-on = ["fetch-test"] }

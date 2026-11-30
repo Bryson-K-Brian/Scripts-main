@@ -1,0 +1,5 @@
+cores: 8
+printshellcmds: true
+rerun-incomplete: true
+keep-going: true
+latency-wait: 30

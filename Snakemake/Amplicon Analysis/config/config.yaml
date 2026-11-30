@@ -1,0 +1,70 @@
+# ---- Input -------------------------------------------------------------
+reads_dir: "data/fastq_pass"          # contains barcode01/, barcode02/, ...
+sample_sheet: "config/samples.csv"    # columns: barcode, sample_id [, group ...]
+
+# ---- Adapter / barcode trimming ---------------------------------------
+# Set to false if basecalling/demux (e.g. dorado) already trimmed adapters and barcodes.
+trim_adapters: true
+# Leave ab-initio OFF for amplicon data: all reads share the conserved primer/16S ends, and
+# porechop_abi's ab-initio mode can mistake them for adapters (it then trims or discards good reads).
+adapter_ab_initio: false
+porechop_extra: "--discard_middle"
+
+# ---- Marker ------------------------------------------------------------
+# One pipeline for several amplicon markers. `marker` selects a preset (primers, length window, genetic code,
+# rank naming; see workflow/presets/markers.yaml and the README). Any value set below overrides the preset.
+#   16S (16s_full) | COI (coi_folmer, coi_leray) | ITS (its_full, its2) | 12S (12s_mifish) | 18S (18s_v4, 18s_full)
+marker: 16S
+
+# Primers: the preset's primers are used unless you set both. "none" disables them. Reads are oriented and
+# trimmed with cutadapt; with require_primers, reads lacking BOTH primers are discarded (a strong specificity filter).
+primer_fwd: ""
+primer_rev: ""
+trim_primers: true
+require_primers: true
+primer_error_rate: 0.2
+
+# ---- Read length and quality filters ----------------------------------
+# Length window of the reads AFTER primer trimming. Leave unset to use the marker preset; set to override.
+# min_length: 1300
+# max_length: 1700
+min_quality: 10                       # mean read Q (chopper --quality)
+
+# ---- Protein-coding markers (COI): open-reading-frame check on ASVs -----
+# genetic_code: NCBI table (5 invertebrate mito, 2 vertebrate mito; 0 = none). Preset default for COI is 5.
+# coding_filter: off | flag | drop. "flag" records the result in results/05_asv/asv_orf.tsv; "drop" removes ASVs
+# without an open reading frame. Nanopore homopolymer indels can create false frameshifts, so "drop" is not the default.
+# genetic_code: 5
+# coding_filter: flag
+
+# ---- ASV inference (vsearch clustering + consensus) --------------------
+# Identities default to 0.97 / 0.99 / 0.95, or to the marker preset's values (short markers such as 12S need
+# looser read clustering; see workflow/presets/markers.yaml). Uncomment to override.
+# cluster_id: 0.97                    # identity used to cluster reads
+# merge_id: 0.99                      # identity to merge near-identical consensus sequences
+#                                     # (noisy reads fragment one true sequence into several clusters)
+min_cluster_size: 5                   # drop merged clusters with fewer reads than this
+# min_asv_reads: 5                    # after reads are mapped back, drop ASVs holding fewer reads (default: min_cluster_size)
+# map_id: 0.95                        # identity to assign reads back to ASVs
+
+# ---- Taxonomy ----------------------------------------------------------
+# taxonomy_db: path to ONE of these reference database forms ("" = skip taxonomy, ASVs Unclassified)
+#   SINTAX FASTA   >id;tax=d:Bacteria,p:...                 RDP / LTP from drive5; classified with vsearch --sintax
+#   SILVA FASTA    >AB000001.1.1500 Bacteria;Proteobacteria;...;Genus species   (native SILVA SSU files)
+#   QIIME-style    FASTA (or .qza) + taxonomy TSV (or .qza) via taxonomy_map     (Greengenes, SILVA-for-QIIME, ...)
+#   Kraken2 DB     a directory containing hash.k2d (+ taxonomy/nodes.dmp, names.dmp)
+# SILVA and QIIME-style databases are converted to SINTAX once and cached in resources/converted/.
+taxonomy_db: ""
+taxonomy_format: auto                 # auto | sintax | silva | qiime | kraken2 | none
+taxonomy_map: ""                      # QIIME-style only: taxonomy TSV or .qza matching the sequences
+# taxonomy_domains: "Bacteria,Archaea"  # conversion keeps only these top-rank names (default from the marker preset); "" = all
+sintax_cutoff: 0.8                    # SINTAX bootstrap confidence cutoff
+kraken_confidence: 0.0                # kraken2 --confidence
+kraken_memory_mapping: false          # kraken2 --memory-mapping (slower, far less RAM)
+kraken_taxonomy_dir: ""               # default <taxonomy_db>/taxonomy
+sintax_db: ""                         # legacy alias of taxonomy_db
+
+# ---- Diversity ---------------------------------------------------------
+group_column: ""                      # column in sample sheet for plots + PERMANOVA ("" = none)
+min_sample_depth: 1000                # samples with fewer ASV-assigned reads are excluded
+rarefaction_depth: 0                  # 0 = use the smallest retained sample depth
